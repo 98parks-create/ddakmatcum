@@ -1,0 +1,172 @@
+{% extends 'mainwindow/base.html' %}
+{% load static %}
+
+{% block title %}회원가입 — 기본 정보 | 딱맞춤{% endblock %}
+
+{% block extra_css %}
+<script src="//t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link rel="stylesheet" href="{% static 'auth_mypage/css/register.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="register-page">
+
+    <!-- 좌측 스텝 인디케이터 -->
+    <aside class="step-sidebar">
+        <div class="step-item done">
+            <div class="step-dot"><i class="fas fa-check" style="font-size:0.7rem;"></i></div>
+            <div class="step-info">
+                <div class="step-label">Step 1</div>
+                <div class="step-name">약관 동의</div>
+            </div>
+        </div>
+        <div class="step-item active">
+            <div class="step-dot">2</div>
+            <div class="step-info">
+                <div class="step-label">Step 2</div>
+                <div class="step-name">기본 정보</div>
+            </div>
+        </div>
+        <div class="step-item">
+            <div class="step-dot">3</div>
+            <div class="step-info">
+                <div class="step-label">Step 3</div>
+                <div class="step-name">상세 정보</div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- 메인 카드 -->
+    <div class="register-card">
+        <p class="card-eyebrow">Sign Up</p>
+        <h1 class="card-title">기본 정보</h1>
+        <p class="card-subtitle">본인 확인 및 로그인에 사용되는 정보입니다.</p>
+
+        <form method="post" action="{% url 'policy:register_step2' %}" id="registerForm">
+            {% csrf_token %}
+
+            <!-- 계정 정보 -->
+            <div class="input-section-card">
+                <div class="section-card-title">계정 정보</div>
+
+                <div class="field-with-btn">
+                    <div class="field-group" style="margin-bottom: 20px;">
+                        <label>아이디 <span class="req">*</span></label>
+                        <i class="fas fa-user field-icon"></i>
+                        <input type="text" name="username" id="username" placeholder="영문/숫자 4~16자" required>
+                        <div class="field-msg" id="id_check_msg"></div>
+                    </div>
+                    <button type="button" class="btn-inline" onclick="checkId()">중복확인</button>
+                </div>
+
+                <div class="field-group">
+                    <label>비밀번호 <span class="req">*</span></label>
+                    <i class="fas fa-lock field-icon"></i>
+                    <input type="password" name="password" id="password" placeholder="8자 이상 영문+숫자" required>
+                </div>
+
+                <div class="field-group" style="margin-bottom: 20px;">
+                    <label>비밀번호 확인 <span class="req">*</span></label>
+                    <i class="fas fa-lock field-icon"></i>
+                    <input type="password" name="password_confirm" id="password_confirm" placeholder="비밀번호를 다시 입력하세요" required>
+                    <div class="field-msg" id="pw_match_msg"></div>
+                </div>
+
+                <div class="field-group">
+                    <label>이메일 <span class="req">*</span></label>
+                    <i class="fas fa-envelope field-icon"></i>
+                    <input type="email" name="email" placeholder="결과 리포트를 받을 이메일" required>
+                </div>
+            </div>
+
+            <!-- 본인 정보 -->
+            <div class="input-section-card">
+                <div class="section-card-title">본인 정보</div>
+
+                <div class="field-group">
+                    <label>이름 <span class="req">*</span></label>
+                    <i class="fas fa-id-card field-icon"></i>
+                    <input type="text" name="name" placeholder="실명을 입력하세요" required>
+                </div>
+
+                <div class="field-group no-icon">
+                    <label>주민등록번호 <span class="req">*</span></label>
+                    <div class="dual-input">
+                        <input type="text" name="resident_num_front" placeholder="앞 6자리" maxlength="6" required>
+                        <span>—</span>
+                        <input type="password" name="resident_num_back" placeholder="뒤 7자리" maxlength="7" required>
+                    </div>
+                </div>
+
+                <div class="field-group no-icon">
+                    <label>거주 지역 <span class="req">*</span></label>
+                    <div class="field-with-btn" style="margin-bottom: 8px;">
+                        <div class="field-group" style="margin-bottom:0;">
+                            <input type="text" id="display_address" placeholder="주소를 검색해 주세요" readonly required style="padding-left:0;">
+                        </div>
+                        <button type="button" class="btn-address" onclick="execDaumPostcode()">
+                            <i class="fas fa-search"></i> 검색
+                        </button>
+                    </div>
+                    <input type="text" name="detail_address" placeholder="상세 주소"
+                        style="width:100%; padding:8px 0; border:none; border-bottom:1.5px solid rgba(99,102,241,.20); background:transparent; font-size:0.93rem; outline:none; font-family:inherit; box-sizing:border-box; color:#0f172a;">
+                    <input type="hidden" name="sido" id="sido">
+                    <input type="hidden" name="sigungu" id="sigungu">
+                </div>
+            </div>
+
+            <div class="btn-group">
+                <a href="{% url 'policy:register_step1' %}" class="btn-secondary">← 이전</a>
+                <button type="submit" class="btn-primary">다음 단계로 →</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/address.js' %}"></script>
+<script>
+    /* 아이디 중복 확인 */
+    function checkId() {
+        const username = document.getElementById('username').value.trim();
+        const msg = document.getElementById('id_check_msg');
+        if (!username) { msg.textContent = '아이디를 입력해주세요.'; msg.className = 'field-msg error'; return; }
+
+        fetch(`{% url 'policy:check_id' %}?username=${encodeURIComponent(username)}`)
+            .then(r => r.json())
+            .then(data => {
+                if (data.is_taken) {
+                    msg.innerHTML = '<i class="fas fa-times-circle"></i> 이미 사용 중인 아이디입니다.';
+                    msg.className = 'field-msg error';
+                } else {
+                    msg.innerHTML = '<i class="fas fa-check-circle"></i> 사용 가능한 아이디입니다.';
+                    msg.className = 'field-msg success';
+                }
+            });
+    }
+
+    /* 비밀번호 확인 */
+    document.getElementById('password_confirm').addEventListener('input', function() {
+        const msg = document.getElementById('pw_match_msg');
+        if (this.value === document.getElementById('password').value) {
+            msg.innerHTML = '<i class="fas fa-check-circle"></i> 비밀번호가 일치합니다.';
+            msg.className = 'field-msg success';
+        } else {
+            msg.innerHTML = '<i class="fas fa-times-circle"></i> 비밀번호가 일치하지 않습니다.';
+            msg.className = 'field-msg error';
+        }
+    });
+
+    /* 폼 제출 전 비밀번호 확인 */
+    document.getElementById('registerForm').addEventListener('submit', function(e) {
+        const pw = document.getElementById('password').value;
+        const pc = document.getElementById('password_confirm').value;
+        if (pw !== pc) {
+            e.preventDefault();
+            alert('비밀번호가 일치하지 않습니다.');
+        }
+    });
+</script>
+{% endblock %}

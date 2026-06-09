@@ -1,0 +1,193 @@
+{% extends 'mainwindow/base.html' %}
+{% load static %}
+{% block title %}마이리포트 - 딱맞춤{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'mainwindow/css/home.css' %}">
+<link rel="stylesheet" href="{% static 'mainwindow/css/recap.css' %}">
+<link rel="stylesheet" href="{% static 'mainwindow/css/myreport.css' %}">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+{% endblock %}
+
+{% block content %}
+<div class="mr-page">
+
+  <!-- 헤더 -->
+  <div class="mr-header">
+    <div class="mr-header-left">
+      <div class="mr-title-group">
+        <span class="mr-eyebrow">POLICY DASHBOARD</span>
+        <h1 class="mr-title">마이리포트</h1>
+      </div>
+      <div class="mr-meta" id="mr-meta-date" style="display:none">
+        <i class="fas fa-clock"></i>
+        <span id="mr-saved-date"></span>
+      </div>
+    </div>
+    <div class="mr-header-right">
+      <div class="mr-edit-toggle">
+        <button class="mr-btn-edit" id="btn-edit-mode" onclick="toggleEditMode()">
+          <i class="fas fa-th-large"></i> 레이아웃 편집
+        </button>
+        <button class="mr-btn-reset" id="btn-reset-layout" onclick="resetLayout()" style="display:none">
+          <i class="fas fa-undo"></i> 초기화
+        </button>
+      </div>
+      <button class="mr-btn-recap" onclick="openRecapModal()">
+        <i class="fas fa-play-circle"></i> 리캡으로 보기
+      </button>
+    </div>
+  </div>
+
+  <!-- 편집 배너 -->
+  <div class="mr-edit-banner hidden" id="mr-edit-banner">
+    <i class="fas fa-info-circle"></i>
+    위젯을 드래그해서 순서를 바꾸고, 카드 우측 핸들로 카드 개수를 조절할 수 있어요.
+    <button onclick="toggleEditMode()">편집 완료 <i class="fas fa-check"></i></button>
+  </div>
+
+  <!-- 빈 상태 -->
+  <div class="mr-empty" id="mr-empty">
+    <div class="mr-empty-icon"><i class="fas fa-chart-bar"></i></div>
+    <h3>아직 리포트가 없어요</h3>
+    <p>자가진단을 완료하면 여기서 결과를 바로 확인할 수 있어요.</p>
+    <a href="/" class="mr-btn-go">지금 진단 시작하기 <i class="fas fa-arrow-right"></i></a>
+  </div>
+
+  <!-- 위젯 그리드 — 12칸: [3][3][3][3] -->
+  <div class="mr-grid hidden" id="mr-grid">
+
+    <!-- 위젯 1: 종합 적합도 — SVG 게이지 -->
+    <div class="mr-widget mr-w-3 mr-bento-stat mr-bento-violet" data-widget-id="gauge">
+      <div class="mr-widget-handle"><i class="fas fa-grip-vertical"></i></div>
+      <div class="mr-widget-inner">
+        <div class="mr-bento-label">종합 적합도</div>
+        <div class="mr-gauge-bento">
+          <!-- SVG 도넛 게이지 -->
+          <svg class="mr-gauge-svg" viewBox="0 0 120 120">
+            <circle class="mr-gauge-track" cx="60" cy="60" r="48" />
+            <circle class="mr-gauge-fill" id="mr-gauge-arc" cx="60" cy="60" r="48"
+              stroke-dasharray="0 302" stroke-dashoffset="75.5" />
+          </svg>
+          <div class="mr-gauge-center-text">
+            <span id="gauge-score-val" class="mr-bento-num">0</span>
+            <span class="mr-bento-unit">%</span>
+          </div>
+        </div>
+        <div class="mr-bento-sub">전국 정책 매칭 기준</div>
+        <!-- form.js 호환용 숨김 캔버스 -->
+        <div style="display:none"><canvas id="scoreGaugeCanvas"></canvas></div>
+      </div>
+    </div>
+
+    <!-- 위젯 2: 최대 대출 한도 -->
+    <div class="mr-widget mr-w-3 mr-bento-stat mr-bento-dark" data-widget-id="sim-limit">
+      <div class="mr-widget-handle"><i class="fas fa-grip-vertical"></i></div>
+      <div class="mr-widget-inner">
+        <div class="mr-bento-label">최대 대출 한도</div>
+        <div class="mr-bento-big">
+          <span id="sim-limit-val" class="mr-bento-num">0</span>
+          <span class="mr-bento-unit">만원</span>
+        </div>
+        <div class="mr-bento-sub">금융 시뮬레이션 기준</div>
+      </div>
+    </div>
+
+    <!-- 위젯 3: 예상 이자 -->
+    <div class="mr-widget mr-w-3 mr-bento-stat mr-bento-teal" data-widget-id="sim-interest">
+      <div class="mr-widget-handle"><i class="fas fa-grip-vertical"></i></div>
+      <div class="mr-widget-inner">
+        <div class="mr-bento-label">예상 이자 (월)</div>
+        <div class="mr-bento-big">
+          <span id="sim-interest-val" class="mr-bento-num">0</span>
+          <span class="mr-bento-unit">만원</span>
+        </div>
+        <div class="mr-bento-sub">우대 금리 적용 기준</div>
+      </div>
+    </div>
+
+    <!-- 위젯 4: 레이더 차트 — span 3으로 맞춰 빈공간 제거 -->
+    <div class="mr-widget mr-w-3 mr-bento-radar" data-widget-id="radar">
+      <div class="mr-widget-handle"><i class="fas fa-grip-vertical"></i></div>
+      <div class="mr-widget-inner">
+        <div class="mr-bento-label">분야별 수혜 밸런스</div>
+        <div class="chart-container" style="flex:1; min-height:170px; position:relative;">
+          <canvas id="radarChartCanvas"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- 위젯 5: 주거 정책 -->
+    <div class="mr-widget mr-w-full mr-resizable" data-widget-id="housing">
+      <div class="mr-widget-handle"><i class="fas fa-grip-vertical"></i></div>
+      <div class="mr-resize-handle" title="드래그로 카드 개수 조절"><i class="fas fa-arrows-left-right"></i></div>
+      <div class="mr-widget-inner">
+        <div class="mr-widget-label"><span class="mr-widget-icon"></span> 맞춤형 주거 정책</div>
+        <div id="mr-housing-container" class="mr-cards-container"></div>
+      </div>
+    </div>
+
+    <!-- 위젯 6: 금융 대출 -->
+    <div class="mr-widget mr-w-full mr-resizable" data-widget-id="finance">
+      <div class="mr-widget-handle"><i class="fas fa-grip-vertical"></i></div>
+      <div class="mr-resize-handle" title="드래그로 카드 개수 조절"><i class="fas fa-arrows-left-right"></i></div>
+      <div class="mr-widget-inner">
+        <div class="mr-widget-label"><span class="mr-widget-icon"></span> 금융 및 대출 지원</div>
+        <div id="mr-finance-container" class="mr-cards-container"></div>
+      </div>
+    </div>
+
+    <!-- 위젯 7: 복지 혜택 -->
+    <div class="mr-widget mr-w-full mr-resizable" data-widget-id="welfare">
+      <div class="mr-widget-handle"><i class="fas fa-grip-vertical"></i></div>
+      <div class="mr-resize-handle" title="드래그로 카드 개수 조절"><i class="fas fa-arrows-left-right"></i></div>
+      <div class="mr-widget-inner">
+        <div class="mr-widget-label"><span class="mr-widget-icon"></span> 맞춤 복지 및 혜택</div>
+        <div id="mr-welfare-container" class="mr-cards-container"></div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- 하단 수출(Export) 액션 영역 -->
+  <div class="mr-export-header hidden" id="mr-export-header">
+    <div class="mr-export-divider"></div>
+    <div class="mr-export-actions">
+      <button class="mr-btn-export btn-email-user" onclick="sendMyReportEmail()">
+        <i class="fas fa-envelope"></i> 이메일로 보고서 받기
+      </button>
+      <button class="mr-btn-export btn-pdf-save" onclick="saveAsPDF()">
+        <i class="fas fa-file-pdf"></i> PDF로 저장하기
+      </button>
+    </div>
+    <div class="mr-export-notice">
+      <i class="fas fa-info-circle"></i> PDF 저장 시 '설정 더보기'에서 <strong>배경 그래픽</strong>을 체크하시면 더 깔끔하게 저장됩니다.
+    </div>
+  </div>
+
+  <!-- CSRF Token for JS use -->
+  {% csrf_token %}
+
+  <!-- 리캡 모달 -->
+  <div id="recap-modal" class="recap-modal-overlay hidden">
+    <div class="recap-modal-inner">
+      {% include 'mainwindow/recap_view.html' %}
+      <button class="recap-modal-close" onclick="closeRecapModal()">✕ 닫기</button>
+    </div>
+  </div>
+
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  // 서버에서 전달받은 최신 진단 데이터 (있을 경우 localStorage보다 우선함)
+  const serverReportData = {{ report_json|safe|default:"null" }};
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="{% static 'mainwindow/js/form.js' %}"></script>
+<script src="{% static 'mainwindow/js/recap.js' %}"></script>
+<script src="{% static 'mainwindow/js/myreport.js' %}"></script>
+{% endblock %}

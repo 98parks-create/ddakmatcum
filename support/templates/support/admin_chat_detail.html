@@ -1,0 +1,461 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>상담 진행 중 - {{ room.customer.username }}님</title>
+    <link rel="stylesheet" href="{% static 'mainwindow/css/base.css' %}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,600;14..32,700;14..32,800;14..32,900&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+    :root {
+      --ink: #0d0d18; --ink-2: #2d2d45; --ink-3: #6e6e8a; --ink-4: #a6a6c0;
+      --paper: #f2f2f7; --card: #ffffff; --card-2: #f7f7fb; --card-3: #eeeefc;
+      --line: #e0e0ec; --line-2: #c8c8dc;
+      --violet: #5b5ef4; --violet-2: #7c7ff7; --violet-pale: #eeeeff;
+      --prime-bg: #1e1b4b; --prime-bg-2: #2d2a6e; --prime-accent: #a5b4fc;
+      --teal: #14b8a6; --teal-pale: #e6faf8;
+      --green: #10b981;
+      --r-pill: 999px; --r-xl: 20px; --r-lg: 16px; --r-md: 12px; --r-sm: 8px;
+      --font: 'Inter', 'Pretendard', system-ui, sans-serif;
+      --mono: 'JetBrains Mono', monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--font);
+      background: var(--paper);
+      display: flex;
+      height: 100vh;
+      width: 100vw;
+      color: var(--ink);
+      overflow: hidden;
+      flex-direction: row !important;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* =============================================
+       사이드바 — 고객 정보
+       ============================================= */
+    .chat-sidebar {
+      width: 300px; min-width: 300px;
+      background: var(--prime-bg);
+      display: flex;
+      flex-direction: column;
+      padding: 28px 20px;
+      overflow-y: auto;
+      position: relative;
+    }
+    .chat-sidebar::before {
+      content: '';
+      position: absolute;
+      top: -60px; right: -60px;
+      width: 240px; height: 240px;
+      background: radial-gradient(circle, rgba(165,180,252,.12) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    .sidebar-header {
+      display: flex; align-items: center;
+      gap: 10px; margin-bottom: 24px;
+      position: relative; z-index: 1;
+    }
+    .back-btn {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 7px 12px;
+      background: rgba(255,255,255,.08);
+      border: 1px solid rgba(255,255,255,.1);
+      color: rgba(255,255,255,.6);
+      border-radius: var(--r-pill);
+      text-decoration: none;
+      font-size: 11px; font-weight: 700;
+      transition: all .14s;
+      font-family: var(--mono);
+    }
+    .back-btn:hover { background: rgba(255,255,255,.14); color: #fff; }
+
+    /* 고객 카드 */
+    .customer-card {
+      background: rgba(255,255,255,.06);
+      border: 1px solid rgba(165,180,252,.12);
+      border-radius: var(--r-xl);
+      padding: 20px;
+      text-align: center;
+      margin-bottom: 24px;
+      position: relative; z-index: 1;
+    }
+    .sidebar-avatar {
+      width: 64px; height: 64px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--teal), #06b6d4);
+      margin: 0 auto 12px;
+      display: flex; align-items: center; justify-content: center;
+      color: white; font-size: 24px; font-weight: 800;
+      border: 3px solid rgba(255,255,255,.15);
+      box-shadow: 0 8px 24px rgba(20,184,166,.4);
+    }
+    .customer-name {
+      font-size: 15px; font-weight: 800;
+      color: #fff; margin-bottom: 4px;
+    }
+    .customer-id {
+      font-size: 10px; color: rgba(165,180,252,.6);
+      font-family: var(--mono);
+    }
+
+    /* 진단 정보 */
+    .diagnose-info {
+      flex: 1;
+      border-top: 1px solid rgba(165,180,252,.12);
+      padding-top: 20px;
+      position: relative; z-index: 1;
+    }
+    .info-title {
+      font-size: 9px; font-weight: 700;
+      letter-spacing: .18em; text-transform: uppercase;
+      color: var(--prime-accent); opacity: .7;
+      font-family: var(--mono);
+      margin-bottom: 14px;
+    }
+    .info-item {
+      font-size: 12px;
+      color: rgba(255,255,255,.55);
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .info-item b {
+      color: rgba(255,255,255,.85);
+      font-weight: 700;
+      font-family: var(--mono);
+      font-size: 11px;
+    }
+    .no-data {
+      font-size: 11px;
+      color: rgba(165,180,252,.4);
+      text-align: center;
+      padding: 20px 0;
+      font-family: var(--mono);
+    }
+
+    /* =============================================
+       메인 채팅 영역
+       ============================================= */
+    .chat-main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: var(--paper);
+      background-image:
+        linear-gradient(rgba(0,0,0,.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0,0,0,.03) 1px, transparent 1px);
+      background-size: 32px 32px;
+    }
+
+    /* 채팅 헤더 */
+    .chat-p-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px 32px;
+      background: var(--card);
+      border-bottom: 1px solid var(--line);
+    }
+    .chat-status-info { display: flex; align-items: center; gap: 8px; }
+    .status-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: #4ade80;
+      box-shadow: 0 0 6px #4ade80;
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: .4; }
+    }
+    .chat-status-text {
+      font-size: 13px; font-weight: 700;
+      color: var(--ink-2);
+    }
+    .end-btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 8px 16px;
+      background: var(--card-2);
+      color: var(--ink-3);
+      border: 1px solid var(--line-2);
+      border-radius: var(--r-pill);
+      font-size: 12px; font-weight: 700;
+      cursor: pointer;
+      transition: all .14s;
+      font-family: var(--font);
+    }
+    .end-btn:hover { border-color: rgba(239,68,68,.3); color: #ef4444; background: #fee2e2; }
+
+    /* 채팅 히스토리 */
+    .chat-history {
+      flex: 1;
+      overflow-y: auto;
+      padding: 28px 32px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .chat-history::-webkit-scrollbar { width: 4px; }
+    .chat-history::-webkit-scrollbar-thumb { background: var(--line-2); border-radius: 4px; }
+    .chat-history::-webkit-scrollbar-track { background: transparent; }
+
+    .message-row {
+      display: flex;
+      flex-direction: column;
+      max-width: 72%;
+      margin-bottom: 8px;
+    }
+    .user-row { align-self: flex-end; align-items: flex-end; }
+    .bot-row  { align-self: flex-start; align-items: flex-start; }
+
+    .sender-name {
+      font-size: 10px; color: var(--ink-4);
+      font-family: var(--mono);
+      margin-bottom: 3px;
+      padding: 0 4px;
+    }
+    .bubble {
+      padding: 11px 16px;
+      border-radius: var(--r-xl);
+      font-size: 14px; line-height: 1.6;
+      word-break: break-word;
+    }
+    /* 상담사(나) 버블 — violet */
+    .user-row .bubble {
+      background: var(--violet);
+      color: #fff;
+      border-bottom-right-radius: var(--r-sm);
+      box-shadow: 0 4px 16px rgba(91,94,244,.25);
+    }
+    /* 고객 버블 — white */
+    .bot-row .bubble {
+      background: var(--card);
+      color: var(--ink-2);
+      border-bottom-left-radius: var(--r-sm);
+      border: 1px solid var(--line);
+      box-shadow: 0 2px 8px rgba(0,0,0,.04);
+    }
+    .time {
+      font-size: 10px; color: var(--ink-4);
+      margin-top: 4px;
+      font-family: var(--mono);
+      padding: 0 4px;
+    }
+
+    /* 입력 푸터 */
+    .chat-footer {
+      padding: 20px 32px;
+      background: var(--card);
+      border-top: 1px solid var(--line);
+    }
+    .input-container {
+      display: flex; gap: 12px;
+      background: var(--card-2);
+      border: 1.5px solid var(--line-2);
+      border-radius: var(--r-xl);
+      padding: 8px 8px 8px 18px;
+      align-items: center;
+      transition: border-color .18s, box-shadow .18s;
+    }
+    .input-container:focus-within {
+      border-color: var(--violet);
+      box-shadow: 0 0 0 3px rgba(91,94,244,.1);
+      background: #fff;
+    }
+    .message-input {
+      flex: 1; border: none; background: transparent;
+      padding: 8px 0; outline: none;
+      font-size: 14px; color: var(--ink);
+      font-family: var(--font);
+    }
+    .message-input::placeholder { color: var(--ink-4); }
+    .btn-send {
+      background: var(--violet);
+      color: white; border: none;
+      border-radius: var(--r-lg);
+      padding: 10px 20px;
+      font-weight: 700; font-size: 13px;
+      cursor: pointer; transition: all .15s;
+      font-family: var(--font);
+    }
+    .btn-send:hover:not(:disabled) {
+      background: var(--violet-2);
+      transform: translateY(-1px);
+      box-shadow: 0 4px 14px rgba(91,94,244,.35);
+    }
+    .btn-send:disabled { background: var(--line-2); color: var(--ink-4); cursor: not-allowed; }
+    </style>
+</head>
+<body>
+
+  <!-- 사이드바 — 고객 정보 -->
+  <aside class="chat-sidebar">
+    <div class="sidebar-header">
+      <a href="{% url 'support:admin_chat_list' %}" class="back-btn">
+        <i class="fas fa-arrow-left"></i> 목록으로
+      </a>
+    </div>
+
+    <div class="customer-card">
+      <div class="sidebar-avatar">{{ room.customer.username|slice:":1"|upper }}</div>
+      <div class="customer-name">{{ room.customer.last_name|default:room.customer.username }} 고객님</div>
+      <div class="customer-id">가입일 · {{ room.customer.date_joined|date:"Y.m.d" }}</div>
+    </div>
+
+    <div class="diagnose-info">
+      <div class="info-title">상담 지원 데이터</div>
+      {% if diagnostic %}
+        <div class="info-item">연령 <b>만 {{ diagnostic.age }}세</b></div>
+        <div class="info-item">지역 <b>{{ diagnostic.region }}</b></div>
+        <div class="info-item">혼인상태 <b>{{ diagnostic.get_marital_status_display }}</b></div>
+        <div class="info-item">연간소득 <b>{{ diagnostic.total_income }}만원</b></div>
+        <div class="info-item">보유자산 <b>{{ diagnostic.assets }}만원</b></div>
+        <div class="info-item">청약횟수 <b>{{ diagnostic.subscription_count }}회</b></div>
+        <div class="info-item">무주택 <b>{% if diagnostic.is_homeless %}예{% else %}아니오{% endif %}</b></div>
+      {% else %}
+        <div class="no-data">진단 데이터 없음</div>
+      {% endif %}
+    </div>
+  </aside>
+
+  <!-- 메인 채팅 -->
+  <main class="chat-main">
+    <header class="chat-p-header">
+      <div class="chat-status-info">
+        <span class="status-dot" id="statusDot"></span>
+        <span class="chat-status-text" id="statusText">실시간 상담 중 ({{ room.customer.username }})</span>
+      </div>
+      <button class="end-btn" id="endBtn" onclick="closeChat()">
+        <i class="fas fa-phone-slash"></i> 상담 종료
+      </button>
+    </header>
+
+    <div class="chat-history" id="chatHistory">
+      <!-- 메시지 로드 -->
+    </div>
+
+    <footer class="chat-footer">
+      <form id="chatForm" class="input-container">
+        <input type="text" id="messageInput" class="message-input" placeholder="고객님께 답변 입력..." autocomplete="off">
+        <button type="submit" id="sendBtn" class="btn-send">
+          <i class="fas fa-paper-plane"></i> 답변 전송
+        </button>
+      </form>
+    </footer>
+  </main>
+
+  <script>
+    const getMessagesUrl = "{% url 'support:api_get_messages' room.id %}";
+    const sendMessageUrl = "{% url 'support:api_send_message' room.id %}";
+    const chatHistory = document.getElementById('chatHistory');
+    const chatForm = document.getElementById('chatForm');
+    const messageInput = document.getElementById('messageInput');
+    const sendBtn = document.getElementById('sendBtn');
+    let lastMessageId = 0;
+
+    const closeChatUrl = "{% url 'support:api_close_chat' room.id %}";
+
+    async function closeChat() {
+      if (!confirm('정말 상담을 종료하시겠습니까?')) return;
+      try {
+        const response = await fetch(closeChatUrl, { method: 'POST' });
+        if (response.ok) {
+          disableChat();
+          fetchMessages();
+        }
+      } catch (error) { console.error("Error closing chat:", error); }
+    }
+
+    function disableChat() {
+      messageInput.disabled = true;
+      messageInput.placeholder = "상담이 종료되었습니다. 2초 뒤 목록으로 이동합니다...";
+      sendBtn.disabled = true;
+      document.getElementById('statusDot').style.background = '#94a3b8';
+      document.getElementById('statusDot').style.boxShadow = 'none';
+      document.getElementById('statusDot').style.animation = 'none';
+      document.getElementById('statusText').innerText = "상담 종료됨";
+      document.getElementById('endBtn').style.display = 'none';
+
+      // 2초 뒤 자동 퇴장 (목록으로 이동)
+      setTimeout(() => {
+        location.href = "{% url 'support:admin_chat_list' %}";
+      }, 2000);
+    }
+
+    async function fetchMessages() {
+      try {
+        const response = await fetch(`${getMessagesUrl}?last_id=${lastMessageId}`);
+        const data = await response.json();
+        if (data.messages && data.messages.length > 0) {
+          data.messages.forEach(msg => {
+            appendMessage(msg);
+            lastMessageId = Math.max(lastMessageId, msg.id);
+            // 시스템 종료 메시지가 오면 화면 비활성화
+            if (msg.message.includes('[시스템] 상담이 종료되었습니다.')) {
+              disableChat();
+            }
+          });
+          scrollToBottom();
+        }
+      } catch (error) { console.error("Error fetching messages:", error); }
+    }
+
+    function appendMessage(msg) {
+      const row = document.createElement('div');
+      if (msg.message.includes('[시스템]')) {
+        row.className = 'system-msg';
+        row.style.alignSelf = 'center';
+        row.style.background = 'rgba(0,0,0,0.05)';
+        row.style.padding = '4px 12px';
+        row.style.borderRadius = '20px';
+        row.style.fontSize = '11px';
+        row.innerText = msg.message;
+      } else {
+        row.className = `message-row ${msg.is_me ? 'user-row' : 'bot-row'}`;
+        const senderTag = msg.is_me ? '나 (상담사)' : msg.sender;
+        row.innerHTML = `
+          <div class="sender-name">${senderTag}</div>
+          <div class="bubble">${msg.message}</div>
+          <div class="time">${msg.timestamp}</div>
+        `;
+      }
+      chatHistory.appendChild(row);
+    }
+
+    function scrollToBottom() { chatHistory.scrollTop = chatHistory.scrollHeight; }
+
+    chatForm.onsubmit = async (e) => {
+      e.preventDefault();
+      const content = messageInput.value.trim();
+      if (!content) return;
+      messageInput.value = '';
+      messageInput.disabled = true;
+      try {
+        const response = await fetch(sendMessageUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ content: content })
+        });
+        if (response.ok) { fetchMessages(); }
+      } catch (error) { console.error("Error sending message:", error); }
+      finally {
+        messageInput.disabled = false;
+        messageInput.focus();
+      }
+    };
+
+    setInterval(fetchMessages, 2500);
+    fetchMessages();
+  </script>
+</body>
+</html>
